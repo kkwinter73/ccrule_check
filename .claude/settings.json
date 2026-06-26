@@ -1,0 +1,14 @@
+{
+  "$comment": "hook 配線(§5-1)。共有設定としてコミットし、レビュー経路に乗せてドリフトを防ぐ(§7-2)。個人 override は settings.local.json(gitignore) へ。",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/scope_guard.py\"" },
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/memory_guard.py\"" }
+        ]
+      }
+    ]
+  }
+}
