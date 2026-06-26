@@ -35,6 +35,9 @@ govern: `--base REF`（差分の比較先, 既定 HEAD）/ `--paths P...`（差�
 統治ドキュメントを精読した上で、各ファイルの準拠を `✓準拠 / △要確認 / ✗逸脱の疑い` ＋根拠で出す。
 準拠の良し悪しの判断は LLM、対象の特定と読了は `govern`（決定論）が担う分担。
 
+結果は `.claude/ccrule-review.json`（生成物・gitignore）にも保存され、`ccrule-check gui` の
+**check-adr タブ**で監査と同じ白黒画面から閲覧できる（準拠=pass / 要確認=warn / 逸脱の疑い=fail）。
+
 ## 他プロジェクトへの導入
 ```bash
 ccrule-check init --repo-root /path/to/project   # .claude/{ccrule_check.json, hooks, rules, _origin} を配置

@@ -30,6 +30,20 @@ allowed-tools: Bash(ccrule-check:*), Bash(git:*), Read, Glob
      未読(false)が混ざる場合は「ドキュメントを読まずに実装された可能性」を注記（`read_in_session=null` は記録なしで判定不能）。
    - **ungoverned**: 統治ルールの無い変更ファイルを一覧（レビュー対象外として明示）。
 
+5. 結果を `.claude/ccrule-review.json` に保存する（GUI の check-adr タブで閲覧可能にするため）。
+   スキーマ:
+   ```json
+   {
+     "generated_at": "YYYY-MM-DD",
+     "command": "/check-adr <引数>",
+     "findings": [
+       {"file": "<相対パス>", "status": "pass|warn|fail",
+        "message": "<1行サマリ: 準拠/要確認/逸脱の疑い ＋要点>", "detail": "<根拠(どのADRのどの記述か)>"}
+     ]
+   }
+   ```
+   status の対応: 準拠=pass / 要確認=warn / 逸脱の疑い=fail。
+
 ## 原則
 - 断定しない。設計準拠は機械では測れないため、根拠を示しつつ最終判断は人間に委ねる。
 - ADR に書かれていない事柄を勝手な規範で減点しない。判断の拠り所は必ず読んだドキュメント。
