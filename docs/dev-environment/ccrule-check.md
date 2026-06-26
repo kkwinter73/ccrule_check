@@ -16,10 +16,24 @@ python3 -m ccrule_check.cli audit
 | `ccrule-check hooks` | hook の block/reminder/allow を動的検証 |
 | `ccrule-check gui` | 白黒ミニマルのローカル Web ダッシュボード（[ADR-004](../adr/ADR-004-gui-and-distribution.md)） |
 | `ccrule-check init` | 対象リポにスターター設定と共通 hook を配置 |
+| `ccrule-check govern` | 変更/指定ファイル → 統治ドキュメント＋読了状況（`/check-adr` の土台, [ADR-005](../adr/ADR-005-design-conformance-check.md)） |
 
 オプション: `--repo-root PATH` / `--transcript PATH` / `--json` / `--no-color`。
 gui: `--port N`（既定 8765）/ `--no-open`。 init: `--force`（既存を上書き）。
+govern: `--base REF`（差分の比較先, 既定 HEAD）/ `--paths P...`（差分でなく指定パスを対象）。
 終了コード: fail が1件でもあれば 1（CI で使える）。
+
+## 設計準拠チェック `/check-adr`（[ADR-005](../adr/ADR-005-design-conformance-check.md)）
+差分（または指定パス）が ADR/設計書に**則っているか**を判定し、**読まれた上で実装されたか**も併せて
+レポートする（助言。ゲートにはしない）。`init` が `.claude/commands/check-adr.md` を配布する。
+```
+/check-adr            # 未コミット差分を統治ドキュメントに照らして準拠レビュー
+/check-adr core/src   # 既存実装を対象にする（差分でなくパス指定）
+/check-adr main       # main との差分を対象にする（git ref 指定）
+```
+仕組み: `/check-adr` が `ccrule-check govern --json` で「対象ファイル→統治ドキュメント＋読了状況」を取得し、
+統治ドキュメントを精読した上で、各ファイルの準拠を `✓準拠 / △要確認 / ✗逸脱の疑い` ＋根拠で出す。
+準拠の良し悪しの判断は LLM、対象の特定と読了は `govern`（決定論）が担う分担。
 
 ## 他プロジェクトへの導入
 ```bash
