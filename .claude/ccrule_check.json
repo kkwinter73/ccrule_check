@@ -43,8 +43,8 @@
         "id": "claude-template-drift",
         "source": "ccrule_check/_scaffold/.claude",
         "target": ".claude",
-        "include_globs": ["hooks/*.py", "rules/*.md"],
-        "why": "共通部品の原本は templates/ の1か所。各リポへ手動コピーした実体が原本からドリフトしていないか(§7-1)"
+        "include_globs": ["hooks/*.py", "rules/*.md", "commands/*.md"],
+        "why": "共通部品の原本(_scaffold)と各リポの実体がドリフトしていないか(§7-1)"
       }
     ]
   },
