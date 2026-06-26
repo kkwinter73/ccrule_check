@@ -10,3 +10,6 @@ venv/
 
 # Claude Code 個人 override（コミットしない・§7-2）
 .claude/settings.local.json
+
+# /check-adr のレビュー出力（GUI受け渡し用・生成物）
+.claude/ccrule-review.json

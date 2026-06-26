@@ -15,6 +15,41 @@ from urllib.parse import urlparse, parse_qs
 
 from .engine import run_checks, COMMANDS
 
+# /check-adr が結果を書き出す先（GUI で閲覧するための受け渡しファイル）。
+REVIEW_RELPATH = os.path.join(".claude", "ccrule-review.json")
+
+
+def _load_review(repo_root: str) -> dict:
+    """/check-adr が保存したレビュー JSON を Finding 形式に正規化して返す。"""
+    path = os.path.join(repo_root, REVIEW_RELPATH)
+    base = {"repo_root": os.path.abspath(repo_root), "command": "check-adr"}
+    if not os.path.isfile(path):
+        base["findings"] = [{
+            "check": "check-adr", "rule_id": "review", "status": "skip",
+            "message": "まだレビューがありません。セッションで /check-adr を実行してください。",
+            "detail": "",
+        }]
+    else:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        findings = []
+        for x in data.get("findings", []):
+            findings.append({
+                "check": "check-adr",
+                "rule_id": x.get("file") or x.get("rule_id", "?"),
+                "status": x.get("status", "skip"),
+                "message": x.get("message", ""),
+                "detail": x.get("detail", ""),
+            })
+        base["findings"] = findings
+        base["generated_at"] = data.get("generated_at", "")
+        base["target"] = data.get("command", data.get("target", ""))
+    counts = {"pass": 0, "fail": 0, "warn": 0, "skip": 0}
+    for f in base["findings"]:
+        counts[f["status"]] = counts.get(f["status"], 0) + 1
+    base["counts"] = counts
+    return base
+
 PAGE = r"""<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -75,6 +110,7 @@ PAGE = r"""<!DOCTYPE html>
     <button data-cmd="static">static</button>
     <button data-cmd="reads">reads</button>
     <button data-cmd="hooks">hooks</button>
+    <button data-cmd="check-adr">check-adr</button>
     <span class="spacer"></span>
     <button class="icon" id="run" title="再実行">&#x27F3;</button>
   </nav>
@@ -82,7 +118,7 @@ PAGE = r"""<!DOCTYPE html>
   <footer>black on white · stdlib only · ccrule_check</footer>
 </div>
 <script>
-let CMD = "audit";
+let CMD = new URLSearchParams(location.search).get("cmd") || "audit";
 const SYM = {pass:"✓", fail:"✗", warn:"!", skip:"–"};
 const $ = s => document.querySelector(s);
 
@@ -137,6 +173,7 @@ $("#nav").addEventListener("click", e=>{
   load();
 });
 $("#run").onclick = load;
+document.querySelectorAll("[data-cmd]").forEach(x=>x.setAttribute("aria-pressed", x.dataset.cmd===CMD));
 load();
 </script></body></html>
 """
@@ -162,16 +199,19 @@ def _make_handler(repo_root: str):
             if parsed.path == "/api/audit":
                 qs = parse_qs(parsed.query)
                 command = (qs.get("command") or ["audit"])[0]
-                if command not in COMMANDS:
-                    command = "audit"
                 try:
-                    report = run_checks(command, repo_root)
-                    payload = {
-                        "repo_root": os.path.abspath(repo_root),
-                        "command": command,
-                        "findings": [f.__dict__ for f in report.findings],
-                        "counts": report.counts(),
-                    }
+                    if command == "check-adr":
+                        payload = _load_review(repo_root)
+                    else:
+                        if command not in COMMANDS:
+                            command = "audit"
+                        report = run_checks(command, repo_root)
+                        payload = {
+                            "repo_root": os.path.abspath(repo_root),
+                            "command": command,
+                            "findings": [f.__dict__ for f in report.findings],
+                            "counts": report.counts(),
+                        }
                     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                     self._send(200, body, "application/json; charset=utf-8")
                 except Exception as e:  # noqa: BLE001

@@ -34,7 +34,7 @@
         "$comment": "共通部品の原本と各リポの実体のドリフト検査(§7-1)。原本の置き場所に合わせて source を編集すること。",
         "source": ".claude/_origin",
         "target": ".claude",
-        "include_globs": ["hooks/*.py", "rules/*.md"],
+        "include_globs": ["hooks/*.py", "rules/*.md", "commands/*.md"],
         "why": "共通 hook/rule の原本からのドリフトを検出"
       }
     ]

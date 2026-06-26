@@ -12,6 +12,7 @@
 | [ADR-002](ADR-002-reads-verification.md) | 「読まれたか」は宣言ではなくセッション transcript の実 Read/Edit 履歴と順序で判定する | Accepted |
 | [ADR-003](ADR-003-guard-classification.md) | hook は実発火させ、出力を block/reminder/allow に分類して期待挙動を検証する | Accepted |
 | [ADR-004](ADR-004-gui-and-distribution.md) | GUI は stdlib http.server の白黒 Web ダッシュボード、配布は同梱 `_scaffold/` を原本に `init` で展開する | Accepted |
+| [ADR-005](ADR-005-design-conformance-check.md) | 設計準拠チェックは govern(決定論)＋/check-adr(LLM判断)に分担し、助言として出す（ゲートにしない） | Accepted |
 
 ## 採録基準
 
