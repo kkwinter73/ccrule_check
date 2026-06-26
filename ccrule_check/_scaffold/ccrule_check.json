@@ -1,0 +1,83 @@
+{
+  "$comment": "ccrule_check スターター設定。`ccrule-check init` が配置。プロジェクトに合わせて編集すること。`$`始まりのキーはコメント扱いで無視される。",
+
+  "static": {
+    "expected_hooks": [
+      {
+        "id": "scope-guard-wired",
+        "event": "PreToolUse",
+        "matcher": "Write|Edit",
+        "command_contains": "scope_guard.py",
+        "why": "担当外パスへの書き込みを止める block 型ガードが配線されているか(§5-1)"
+      },
+      {
+        "id": "memory-guard-wired",
+        "event": "PreToolUse",
+        "matcher": "Write|Edit",
+        "command_contains": "memory_guard.py",
+        "why": "個人メモリへの恒久知識書き込みを減速させる reminder 型ガードが配線されているか(§5-3)"
+      }
+    ],
+
+    "inline_rules": [
+      {
+        "id": "no-personal-memory-for-shared",
+        "file": "CLAUDE.md",
+        "must_contain_regex": "個人メモリ",
+        "why": "最重要の禁止事項はリンクだけでなく指示ファイル本文へインラインする(§4-2)"
+      }
+    ],
+
+    "template_sot": [
+      {
+        "id": "claude-template-drift",
+        "$comment": "共通部品の原本と各リポの実体のドリフト検査(§7-1)。原本の置き場所に合わせて source を編集すること。",
+        "source": ".claude/_origin",
+        "target": ".claude",
+        "include_globs": ["hooks/*.py", "rules/*.md"],
+        "why": "共通 hook/rule の原本からのドリフトを検出"
+      }
+    ]
+  },
+
+  "required_reads": {
+    "$comment": "「この glob を編集するなら、これを先に Read していること」。プロジェクトの設計書配置に合わせて編集する。",
+    "rules": [
+      {
+        "id": "design-before-src",
+        "when_edit_glob": "src/**",
+        "must_read": ["CLAUDE.md", "docs/**"],
+        "match": "any",
+        "why": "実装前に指示ファイルか設計書を読むこと(§4-1)"
+      }
+    ]
+  },
+
+  "hook_tests": {
+    "$comment": "同梱の scope_guard / memory_guard の挙動検証。独自 hook を足したらここにテストを追加する(§5-2)。",
+    "tests": [
+      {
+        "id": "scope-guard-blocks-foreign-repo",
+        "hook": ".claude/hooks/scope_guard.py",
+        "input": { "hook_event_name": "PreToolUse", "tool_name": "Write",
+                   "tool_input": { "file_path": "../other-repo/x.py" } },
+        "expect": "block"
+      },
+      {
+        "id": "scope-guard-allows-own-repo",
+        "hook": ".claude/hooks/scope_guard.py",
+        "input": { "hook_event_name": "PreToolUse", "tool_name": "Write",
+                   "tool_input": { "file_path": "src/feature.py" } },
+        "expect": "allow"
+      },
+      {
+        "id": "memory-guard-reminds-on-shared-knowledge",
+        "hook": ".claude/hooks/memory_guard.py",
+        "input": { "hook_event_name": "PreToolUse", "tool_name": "Write",
+                   "tool_input": { "file_path": "/home/u/.claude/projects/p/memory/d.md",
+                                   "content": "決定: スキーマ分離はやらない" } },
+        "expect": "reminder"
+      }
+    ]
+  }
+}
