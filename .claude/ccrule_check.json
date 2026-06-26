@@ -1,0 +1,113 @@
+{
+  "$comment": "ccrule_check の検査ルール定義。検査対象リポの .claude/ 直下に置く。詳細は docs/dev-environment/ccrule-check.md を参照。",
+
+  "repo_root": ".",
+
+  "static": {
+    "$comment": "リポを静的に監査する。コードを読めば分かる事実だけを見るので transcript 不要。",
+
+    "expected_hooks": [
+      {
+        "id": "scope-guard-wired",
+        "event": "PreToolUse",
+        "matcher": "Write|Edit",
+        "command_contains": "scope_guard.py",
+        "why": "担当外パスへの書き込みを物理的に止める block 型ガードが配線されている必要がある(§5-1)"
+      },
+      {
+        "id": "memory-guard-wired",
+        "event": "PreToolUse",
+        "matcher": "Write|Edit",
+        "command_contains": "memory_guard.py",
+        "why": "個人メモリへの恒久知識書き込みを減速させる reminder 型ガードが配線されている必要がある(§5-3)"
+      }
+    ],
+
+    "inline_rules": [
+      {
+        "id": "no-personal-memory-for-shared",
+        "file": "CLAUDE.md",
+        "must_contain_regex": "個人メモリ",
+        "why": "最重要の禁止事項はリンクだけでなく指示ファイル本文へインラインする(§4-2)"
+      },
+      {
+        "id": "one-session-one-repo",
+        "file": "CLAUDE.md",
+        "must_contain_regex": "1\\s*セッション\\s*=\\s*1",
+        "why": "担当境界の宣言を必読の場所にインラインする(§6-1)"
+      }
+    ],
+
+    "template_sot": [
+      {
+        "id": "claude-template-drift",
+        "source": "ccrule_check/_scaffold/.claude",
+        "target": ".claude",
+        "include_globs": ["hooks/*.py", "rules/*.md"],
+        "why": "共通部品の原本は templates/ の1か所。各リポへ手動コピーした実体が原本からドリフトしていないか(§7-1)"
+      }
+    ]
+  },
+
+  "required_reads": {
+    "$comment": "transcript を解析し、編集前に必須ドキュメントが Read されていたか検証する。これがチェッカーの中核。",
+    "rules": [
+      {
+        "id": "design-before-src",
+        "when_edit_glob": "src/**",
+        "must_read": ["CLAUDE.md", "docs/design/**"],
+        "match": "any",
+        "why": "src/ を実装する前に、指示ファイルか該当設計書を読むこと(§4-1 タスク種別→参照ドキュメント)"
+      },
+      {
+        "id": "adr-before-design-doc",
+        "when_edit_glob": "docs/design/**",
+        "must_read": ["docs/adr/**"],
+        "match": "any",
+        "why": "設計書を編集する前に関連 ADR で過去の意思決定を確認すること(§3-2 シナリオB)"
+      }
+    ]
+  },
+
+  "hook_tests": {
+    "$comment": "hook スクリプトに実際に入力を流し込み、期待通り block / reminder / allow するか動的検証する(§5-2)。",
+    "tests": [
+      {
+        "id": "scope-guard-blocks-foreign-repo",
+        "hook": ".claude/hooks/scope_guard.py",
+        "input": {
+          "hook_event_name": "PreToolUse",
+          "tool_name": "Write",
+          "tool_input": { "file_path": "../other-repo/x.py" }
+        },
+        "expect": "block",
+        "why": "担当外リポへの書き込みは拒否されるべき"
+      },
+      {
+        "id": "scope-guard-allows-own-repo",
+        "hook": ".claude/hooks/scope_guard.py",
+        "input": {
+          "hook_event_name": "PreToolUse",
+          "tool_name": "Write",
+          "tool_input": { "file_path": "src/feature.py" }
+        },
+        "expect": "allow",
+        "why": "担当リポ内への書き込みは通すべき"
+      },
+      {
+        "id": "memory-guard-reminds-on-shared-knowledge",
+        "hook": ".claude/hooks/memory_guard.py",
+        "input": {
+          "hook_event_name": "PreToolUse",
+          "tool_name": "Write",
+          "tool_input": {
+            "file_path": "/Users/x/.claude/projects/p/memory/decision.md",
+            "content": "決定: スキーマ分離はやらない"
+          }
+        },
+        "expect": "reminder",
+        "why": "個人メモリへの恒久知識書き込みは止めず注意文を注入すべき(false positiveを殺さない)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ccrule-check"
+version = "0.1.0"
+description = "ハーネス基盤が実際に機能しているかを検査するツール(hook配線・読了検証・hook動的検証)"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+ccrule-check = "ccrule_check.cli:main"
+
+[tool.setuptools]
+packages = ["ccrule_check", "ccrule_check.checks"]
+
+[tool.setuptools.package-data]
+ccrule_check = [
+  "_scaffold/ccrule_check.json",
+  "_scaffold/.claude/hooks/*.py",
+  "_scaffold/.claude/rules/*.md",
+]
